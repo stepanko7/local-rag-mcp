@@ -93,7 +93,7 @@ server = FastMCP(
         "You have access to a local technical book and document knowledge base. "
         "Workflow: (1) Call `list_sources` if you need to check what files exist "
         "or get exact `source` paths. (2) Call `search_knowledge_base` with "
-        "specific technical keywords. (3) If a relevant chunk cuts off "
+        "specific technical keywords or query. (3) If a relevant chunk cuts off "
         "mid-explanation or mid-code block, call `get_surrounding_chunks` using "
         "that chunk's `source` and `chunk_index` rather than running duplicate "
         "searches. Always cite the `source` filename and `page` number when "
