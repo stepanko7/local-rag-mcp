@@ -6,3 +6,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 *.egg-info/
+*_y.py
+*_t.py
+*_d.py
+*_o.py
