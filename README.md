@@ -263,3 +263,8 @@ PY
 ├── pyproject.toml
 └── uv.lock
 ```
+
+## Related projects
+
+- [bge-m3-flagemb-fastapi-server](https://github.com/stepanko7/bge-m3-flagemb-fastapi-server) — FastAPI service exposing BGE-M3 dense, sparse, and ColBERT embeddings.
+- [localRAG](https://github.com/stepanko7/localRAG) — CLI for ingesting PDFs and EPUBs into Qdrant and querying them with hybrid retrieval.
