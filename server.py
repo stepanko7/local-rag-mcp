@@ -1,11 +1,22 @@
 """Local RAG MCP server backed by Qdrant and a BGE-M3 FastAPI embedding service.
 
+The MCP server is exposed over Streamable HTTP, mounted on a FastAPI app:
+    GET  /health   -> service health check
+    /mcp           -> MCP Streamable HTTP endpoint
+
+Run with:
+    uvicorn server:app --host 0.0.0.0 --port 8007
+    # or: uv run local-rag-mcp
+
 Environment variables:
     BGE_M3_URL          Base URL of the BGE-M3 service (default: http://localhost:7997)
     QDRANT_URL          Qdrant URL (default: http://localhost:6333)
-    QDRANT_API_KEY      Optional Qdrant API key
+    QDRANT_READ_ONLY_API_KEY  Optional read-only Qdrant API key (preferred; server only reads)
+    QDRANT_API_KEY      Optional Qdrant API key (fallback if no read-only key is set)
     QDRANT_COLLECTION   Collection name (default: local_docs_rag_bgem3)
     BGE_M3_TIMEOUT      Embedding request timeout in seconds (default: 120)
+    HOST                Bind host for `local-rag-mcp` (default: 0.0.0.0)
+    PORT                Bind port for `local-rag-mcp` (default: 8007)
 """
 
 from __future__ import annotations
@@ -16,6 +27,8 @@ from dataclasses import dataclass
 from typing import Annotated, Any
 
 import httpx
+import uvicorn
+from fastapi import FastAPI
 from fastmcp import Context, FastMCP
 from pydantic import Field
 from qdrant_client import AsyncQdrantClient
@@ -54,7 +67,12 @@ class Settings:
         return cls(
             bge_m3_url=os.getenv("BGE_M3_URL", DEFAULT_BGE_M3_URL).rstrip("/"),
             qdrant_url=os.getenv("QDRANT_URL", DEFAULT_QDRANT_URL),
-            qdrant_api_key=os.getenv("QDRANT_API_KEY") or None,
+            # The MCP server is read-only, so prefer the least-privilege key.
+            qdrant_api_key=(
+                os.getenv("QDRANT_READ_ONLY_API_KEY")
+                or os.getenv("QDRANT_API_KEY")
+                or None
+            ),
             collection_name=os.getenv("QDRANT_COLLECTION", DEFAULT_COLLECTION_NAME),
             embedding_timeout=float(
                 os.getenv("BGE_M3_TIMEOUT", str(DEFAULT_TIMEOUT))
@@ -467,8 +485,32 @@ async def list_sources(ctx: Context) -> list[dict[str, Any]]:
     )
 
 
+# Streamable HTTP MCP app, mounted on FastAPI at `/mcp`.
+# FastAPI uses the MCP app's lifespan so the MCP session manager and our
+# embedding/Qdrant clients start and shut down together.
+mcp_app = server.http_app(path="/mcp")
+app = FastAPI(
+    title="Local RAG MCP Service",
+    description="MCP server exposing hybrid dense + sparse retrieval over a local Qdrant index.",
+    lifespan=mcp_app.lifespan,
+)
+
+
+@app.get("/health")
+async def health() -> dict[str, str]:
+    """Basic liveness check for container/orchestrator probes."""
+    return {"status": "ok"}
+
+
+app.mount("/", mcp_app)
+
+
 def main() -> None:
-    server.run()
+    uvicorn.run(
+        app,
+        host=os.getenv("HOST", "0.0.0.0"),
+        port=int(os.getenv("PORT", "8007")),
+    )
 
 
 if __name__ == "__main__":
