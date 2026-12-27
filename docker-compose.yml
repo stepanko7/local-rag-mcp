@@ -1,0 +1,37 @@
+name: local-rag-mcp
+
+services:
+  local-rag-mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: local-rag-mcp:latest
+    container_name: local-rag-mcp
+    restart: unless-stopped
+    ports:
+      - "${MCP_PORT:-8007}:8007"
+    environment:
+      BGE_M3_URL: ${BGE_M3_URL:-http://host.docker.internal:7997}
+      BGE_M3_TIMEOUT: ${BGE_M3_TIMEOUT:-120}
+      QDRANT_URL: ${QDRANT_URL:-http://host.docker.internal:6333}
+      # Local QDRANT container has API key auth enabled. Prefer the read-only
+      # key for this read-only MCP server; the admin key is the fallback.
+      QDRANT_READ_ONLY_API_KEY: ${QDRANT_READ_ONLY_API_KEY:-}
+      QDRANT_API_KEY: ${QDRANT_API_KEY:-}
+      QDRANT_COLLECTION: ${QDRANT_COLLECTION:-local_docs_rag_bgem3}
+      HOST: 0.0.0.0
+      PORT: 8007
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8007/health', timeout=3)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
