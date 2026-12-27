@@ -11,7 +11,7 @@ dependencies = [
     "mcp>=1.0.0",
     "qdrant-client>=1.15.1",
     "httpx>=0.27.0",
-    "fastapi>=0.162.5",
+    "fastapi[standard]>=0.162.5",
     "uvicorn>=0.54.0",
     "fastmcp>=4.1.8",
 ]
