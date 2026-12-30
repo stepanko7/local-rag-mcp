@@ -22,3 +22,12 @@ local-rag-mcp = "server:main"
 
 [tool.hatch.build.targets.wheel]
 only-include = ["server.py"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
